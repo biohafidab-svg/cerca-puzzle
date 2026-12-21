@@ -60,6 +60,8 @@ class SearchService : Service() {
             var pt: Crypto.Pt
             var steps = jump
             if (mode == "seq") { k = lo; pt = Crypto.mul(lo) } else { k = Crypto.randomInRange(lo, hi); pt = Crypto.mul(k) }
+            SearchState.startKey = k.toString(16)
+            SearchState.curKey = k.toString(16)
             var lastUi = 0L
             while (SearchState.running) {
                 val a = Crypto.addressFromPoint(pt)
@@ -78,7 +80,7 @@ class SearchService : Service() {
                     pt = Crypto.add(pt, Crypto.G)!!
                 } else {
                     steps--
-                    if (steps <= 0) { k = Crypto.randomInRange(lo, hi); pt = Crypto.mul(k); steps = jump }
+                    if (steps <= 0) { k = Crypto.randomInRange(lo, hi); pt = Crypto.mul(k); steps = jump; SearchState.startKey = k.toString(16) }
                     else {
                         k = k.add(BigInteger.ONE)
                         if (k > hi) { steps = 0 } else { pt = Crypto.add(pt, Crypto.G)!! }
@@ -91,6 +93,7 @@ class SearchService : Service() {
                     val el = (now - t0) / 1000.0
                     SearchState.rate = if (el > 0) SearchState.count / el else 0.0
                     SearchState.lastKey = k.toString(16)
+                    SearchState.curKey = k.toString(16)
                     updateNotification("${SearchState.count} chiavi · ${SearchState.rate.toInt()}/s")
                 }
             }

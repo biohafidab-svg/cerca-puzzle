@@ -65,6 +65,7 @@ select,input[type=text]{width:100%;background:#000;border:1px solid #2a2a2a;colo
 <button class="go" id="go">▶ AVVIA</button>
 <div class="scan" id="scan"><i></i></div>
 <div class="foot"><span class="dot" id="dot"></span><span id="st">in attesa</span></div>
+<div id="keys" style="margin-top:5px;font-size:9px;color:#8a8a8a;line-height:1.5;word-break:break-all"></div>
 <div class="save" id="save"></div>
 <script>
 var PZ={'71':{b:71,a:'1PWo3JeB9jrGwfHDNpdGK54CRas7fsVzXU'},'140':{b:140,a:'1QKBaU6WAeycb3DbKbLBkX7vJiaS8r42Xo'}};
@@ -77,8 +78,8 @@ function fmt(n){if(n<1e15)return Math.round(n).toLocaleString('it');return n.toE
 function refresh(){var r=bounds();E('pct').textContent=(r[2]/10).toFixed(2)+'% – '+(r[3]/10).toFixed(2)+'%';var frac=(r[3]-r[2])/1000;E('sub').textContent=fmt(Math.pow(2,bits()-1)*frac)+' chiavi · '+(frac*100).toPrecision(2)+'% dello spazio #'+bits();E('band').style.left=(Math.min(+E('s0').value,+E('s1').value)/10)+'%';E('band').style.width=(Math.abs(+E('s1').value-+E('s0').value)/10)+'%'}
 E('s0').oninput=refresh;E('s1').oninput=refresh;E('cbits').oninput=refresh;
 E('pz').onchange=function(){var p=E('pz').value;E('cwrap').className=p==='custom'?'':'hid';E('twrap').className=(p==='custom'||p==='test')?'hid':'';if(PZ[p])E('target').value=PZ[p].a;refresh()};
-E('mr').onclick=function(){mode='rnd';E('mr').classList.add('on');E('ms').classList.remove('on')};
-E('ms').onclick=function(){mode='seq';E('ms').classList.add('on');E('mr').classList.remove('on')};
+E('mr').onclick=function(){mode='rnd';E('mr').classList.add('on');E('ms').classList.remove('on');saveState()};
+E('ms').onclick=function(){mode='seq';E('ms').classList.add('on');E('mr').classList.remove('on');saveState()};
 E('ph').onclick=function(){E('prog').classList.toggle('open')};
 var running=false;
 E('go').onclick=function(){if(running){Android.stop();return}var p=E('pz').value;if(p==='test'){Android.startTest();}else{var t=target();if(!t){E('st').textContent='manca l\'indirizzo';return}var r=bounds();Android.startManual(t,bits(),r[0],r[1],mode,parseInt(E('jump').value)||1024,parseInt(E('dur').value)||0);}};
@@ -88,8 +89,21 @@ function copy(k){try{Android.copy(k)}catch(e){}}
 setInterval(function(){var s;try{s=JSON.parse(Android.status())}catch(e){return}running=s.running;E('go').textContent=running?'■ FERMA':'▶ AVVIA';E('go').className=running?'go stop':'go';E('scan').className=running?'scan on':'scan';E('dot').className=running?'dot on':'dot';
 if(s.found){E('save').style.display='block';E('save').innerHTML='● CHIAVE TROVATA · salvata in Download<br><b>'+s.found+'</b><br><button class="cpy" onclick="copy(\''+s.found+'\')">Copia</button>';E('st').textContent='trovata!';}
 else if(running){E('st').textContent='in corsa · '+s.count.toLocaleString('it')+' chiavi · '+s.rate+'/s';}
-else{E('st').textContent='fermo';}},500);
-E('target').value=PZ['140'].a;refresh();
+else{E('st').textContent='fermo';}
+if(running&&s.start){E('keys').innerHTML='parte da: 0x'+s.start+'<br>ora:&nbsp;&nbsp;&nbsp;&nbsp;0x'+s.cur;}else if(!running){E('keys').innerHTML='';}
+},500);
+function saveState(){try{Android.saveUi(JSON.stringify({pz:E('pz').value,cbits:E('cbits').value,ctarget:E('ctarget').value,target:E('target').value,s0:E('s0').value,s1:E('s1').value,mode:mode,jump:E('jump').value,dur:E('dur').value,at:E('at').value,iv:E('iv').value}))}catch(e){}}
+function restore(){var st={};try{st=JSON.parse(Android.loadUi()||'{}')}catch(e){}
+ if(st.pz)E('pz').value=st.pz;
+ if(st.cbits)E('cbits').value=st.cbits;if(st.ctarget)E('ctarget').value=st.ctarget;
+ if(st.s0)E('s0').value=st.s0;if(st.s1)E('s1').value=st.s1;
+ if(st.jump)E('jump').value=st.jump;if(st.dur)E('dur').value=st.dur;if(st.at)E('at').value=st.at;if(st.iv)E('iv').value=st.iv;
+ if(st.mode){mode=st.mode;if(mode==='seq'){E('ms').classList.add('on');E('mr').classList.remove('on')}else{E('mr').classList.add('on');E('ms').classList.remove('on')}}
+ var p=E('pz').value;E('cwrap').className=p==='custom'?'':'hid';E('twrap').className=(p==='custom'||p==='test')?'hid':'';
+ if(st.target)E('target').value=st.target;else if(PZ[p])E('target').value=PZ[p].a;}
+restore();refresh();
+document.addEventListener('input',saveState);
+document.addEventListener('change',saveState);
 </script>
 </body>
 </html>

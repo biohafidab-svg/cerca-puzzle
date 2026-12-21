@@ -98,7 +98,18 @@ class MainActivity : Activity() {
         fun status(): String {
             val f = SearchState.foundHex
             val fv = if (f != null) "\"$f\"" else "null"
-            return "{\"running\":${SearchState.running},\"count\":${SearchState.count},\"rate\":${SearchState.rate.toInt()},\"found\":$fv}"
+            return "{\"running\":${SearchState.running},\"count\":${SearchState.count},\"rate\":${SearchState.rate.toInt()}," +
+                   "\"start\":\"${SearchState.startKey}\",\"cur\":\"${SearchState.curKey}\",\"found\":$fv}"
+        }
+
+        @JavascriptInterface
+        fun saveUi(json: String) {
+            getSharedPreferences("ui", Context.MODE_PRIVATE).edit().putString("state", json).apply()
+        }
+
+        @JavascriptInterface
+        fun loadUi(): String {
+            return getSharedPreferences("ui", Context.MODE_PRIVATE).getString("state", "{}") ?: "{}"
         }
     }
 }
