@@ -41,6 +41,9 @@ select,input[type=text]{width:100%;background:#000;border:1px solid #2a2a2a;colo
 .save{margin-top:7px;padding:8px;border:1px solid #fff;border-radius:7px;background:#0d0d0d;color:#fff;font-size:11px;display:none;text-shadow:0 0 6px rgba(255,255,255,.55)}
 .save b{word-break:break-all}
 .cpy{margin-top:6px;background:#1c1c1c;border:1px solid #fff;color:#fff;border-radius:6px;padding:6px 10px;font-family:inherit;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:4px}
+.cell{aspect-ratio:1;background:#0c0c0c;border:1px solid #232323;border-radius:4px;font-size:8px;color:#4a4a4a;display:flex;align-items:center;justify-content:center}
+.cell.sel{border-color:#fff;color:#fff;background:#181818;box-shadow:0 0 6px rgba(255,255,255,.55)}
 .hid{display:none}
 </style>
 </head>
@@ -67,6 +70,8 @@ select,input[type=text]{width:100%;background:#000;border:1px solid #2a2a2a;colo
 <div class="foot"><span class="dot" id="dot"></span><span id="st">in attesa</span></div>
 <div id="keys" style="margin-top:5px;font-size:9px;color:#8a8a8a;line-height:1.5;word-break:break-all"></div>
 <div class="save" id="save"></div>
+<div class="lbl" style="margin-top:9px">SEZIONI · tocca per scegliere la fetta</div>
+<div class="grid" id="grid"></div>
 <script>
 var PZ={'71':{b:71,a:'1PWo3JeB9jrGwfHDNpdGK54CRas7fsVzXU'},'140':{b:140,a:'1QKBaU6WAeycb3DbKbLBkX7vJiaS8r42Xo'}};
 var mode='rnd';
@@ -75,7 +80,7 @@ function bits(){var p=E('pz').value;if(p==='test')return 24;if(p==='custom')retu
 function target(){var p=E('pz').value;if(p==='custom')return E('ctarget').value.trim();if(p==='test')return '';return E('target').value.trim()}
 function bounds(){var rb=BigInt(bits()-1);var base=1n<<rb,size=1n<<rb;var a=Math.min(+E('s0').value,+E('s1').value),b=Math.max(+E('s0').value,+E('s1').value);var lo=base+size*BigInt(a)/1000n;var hi=base+size*BigInt(b)/1000n;return[lo.toString(16),(hi>lo?hi-1n:lo).toString(16),a,b]}
 function fmt(n){if(n<1e15)return Math.round(n).toLocaleString('it');return n.toExponential(2)}
-function refresh(){var r=bounds();E('pct').textContent=(r[2]/10).toFixed(2)+'% – '+(r[3]/10).toFixed(2)+'%';var frac=(r[3]-r[2])/1000;E('sub').textContent=fmt(Math.pow(2,bits()-1)*frac)+' chiavi · '+(frac*100).toPrecision(2)+'% dello spazio #'+bits();E('band').style.left=(Math.min(+E('s0').value,+E('s1').value)/10)+'%';E('band').style.width=(Math.abs(+E('s1').value-+E('s0').value)/10)+'%'}
+function refresh(){var r=bounds();E('pct').textContent=(r[2]/10).toFixed(2)+'% – '+(r[3]/10).toFixed(2)+'%';var frac=(r[3]-r[2])/1000;E('sub').textContent=fmt(Math.pow(2,bits()-1)*frac)+' chiavi · '+(frac*100).toPrecision(2)+'% dello spazio #'+bits();E('band').style.left=(Math.min(+E('s0').value,+E('s1').value)/10)+'%';E('band').style.width=(Math.abs(+E('s1').value-+E('s0').value)/10)+'%';var lo=Math.min(+E('s0').value,+E('s1').value),hi=Math.max(+E('s0').value,+E('s1').value),st=10,cs=document.querySelectorAll('.cell');for(var i=0;i<cs.length;i++){var a=i*st,b=(i+1)*st;cs[i].className=(b>lo&&a<hi)?'cell sel':'cell';}}
 E('s0').oninput=refresh;E('s1').oninput=refresh;E('cbits').oninput=refresh;
 E('pz').onchange=function(){var p=E('pz').value;E('cwrap').className=p==='custom'?'':'hid';E('twrap').className=(p==='custom'||p==='test')?'hid':'';if(PZ[p])E('target').value=PZ[p].a;refresh()};
 E('mr').onclick=function(){mode='rnd';E('mr').classList.add('on');E('ms').classList.remove('on');saveState()};
@@ -101,6 +106,7 @@ function restore(){var st={};try{st=JSON.parse(Android.loadUi()||'{}')}catch(e){
  if(st.mode){mode=st.mode;if(mode==='seq'){E('ms').classList.add('on');E('mr').classList.remove('on')}else{E('mr').classList.add('on');E('ms').classList.remove('on')}}
  var p=E('pz').value;E('cwrap').className=p==='custom'?'':'hid';E('twrap').className=(p==='custom'||p==='test')?'hid':'';
  if(st.target)E('target').value=st.target;else if(PZ[p])E('target').value=PZ[p].a;}
+(function(){var g=E('grid');for(var i=0;i<100;i++){(function(idx){var d=document.createElement('div');d.className='cell';d.textContent=idx+1;d.onclick=function(){E('s0').value=idx*10;E('s1').value=(idx+1)*10;refresh();saveState();};g.appendChild(d);})(i);}})();
 restore();refresh();
 document.addEventListener('input',saveState);
 document.addEventListener('change',saveState);
