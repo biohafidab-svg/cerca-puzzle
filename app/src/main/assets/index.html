@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:#000;color:#d8d8d8;font-family:ui-monospace,monospace;font-size:11px}
+body{padding:10px}
+h3{font-size:12px;color:#fff;letter-spacing:3px;font-weight:400;margin:0 0 6px;text-shadow:0 0 6px rgba(255,255,255,.55)}
+.lbl{font-size:9px;color:#777;letter-spacing:2px;margin:7px 0 3px}
+select,input[type=text]{width:100%;background:#000;border:1px solid #2a2a2a;color:#fff;border-radius:6px;padding:7px;font-size:11px;font-family:inherit;text-shadow:0 0 4px rgba(255,255,255,.4)}
+.dual{position:relative;height:30px;margin-top:2px}
+.track{position:absolute;top:13px;left:0;right:0;height:4px;background:#1a1a1a;border-radius:2px}
+.band{position:absolute;top:13px;height:4px;background:#e6e6e6;box-shadow:0 0 8px rgba(255,255,255,.7)}
+.dual input{position:absolute;top:0;left:0;width:100%;height:30px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.dual input::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;height:20px;width:20px;border-radius:50%;background:#fff;border:3px solid #000;box-shadow:0 0 7px rgba(255,255,255,.85)}
+.pct{text-align:center;color:#fff;font-size:14px;margin-top:1px;text-shadow:0 0 7px rgba(255,255,255,.6)}
+.sub{text-align:center;color:#888;font-size:9px}
+.row{display:flex;gap:6px;margin-top:4px}
+.row>*{flex:1}
+.md button{width:100%;background:#0c0c0c;border:1px solid #2a2a2a;color:#bbb;border-radius:6px;padding:7px 2px;font-size:10px;font-family:inherit}
+.md button.on{background:#1c1c1c;border-color:#fff;color:#fff;text-shadow:0 0 5px rgba(255,255,255,.6)}
+.prog{border:1px solid #1d1d1d;border-radius:8px;margin-top:8px}
+.ph{display:flex;justify-content:space-between;padding:7px 9px;color:#aaa;font-size:10px;letter-spacing:1px;cursor:pointer}
+.pb{padding:0 9px 9px;display:none}
+.prog.open .pb{display:block}
+.prog.open .ar{transform:rotate(180deg)}
+.ar{color:#666;transition:.2s}
+.go{width:100%;margin-top:9px;background:#111;border:1px solid #fff;color:#fff;font-size:13px;border-radius:8px;padding:11px;font-family:inherit;letter-spacing:1px;text-shadow:0 0 6px rgba(255,255,255,.6)}
+.go.stop{border-color:#888;color:#ccc}
+.scan{position:relative;height:5px;margin-top:8px;background:#111;border-radius:3px;overflow:hidden;opacity:.3}
+.scan.on{opacity:1}
+.scan i{position:absolute;top:0;left:-30%;width:30%;height:100%;background:linear-gradient(90deg,transparent,#fff,transparent);box-shadow:0 0 10px #fff}
+.scan.on i{animation:sweep 1.1s linear infinite}
+@keyframes sweep{from{left:-30%}to{left:100%}}
+.foot{display:flex;align-items:center;gap:6px;margin-top:6px;color:#aaa;font-size:10px}
+.dot{width:7px;height:7px;border-radius:50%;background:#333;flex:none}
+.dot.on{background:#fff;box-shadow:0 0 7px #fff;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.save{margin-top:7px;padding:8px;border:1px solid #fff;border-radius:7px;background:#0d0d0d;color:#fff;font-size:11px;display:none;text-shadow:0 0 6px rgba(255,255,255,.55)}
+.save b{word-break:break-all}
+.cpy{margin-top:6px;background:#1c1c1c;border:1px solid #fff;color:#fff;border-radius:6px;padding:6px 10px;font-family:inherit;font-size:11px}
+.hid{display:none}
+</style>
+</head>
+<body>
+<h3>● CERCA-PUZZLE</h3>
+<select id="pz">
+<option value="71">Puzzle 71 · non risolto</option>
+<option value="140" selected>Puzzle 140 · non risolto</option>
+<option value="custom">Altro puzzle…</option>
+<option value="test">TEST · chiave nota (1 min)</option>
+</select>
+<div id="cwrap" class="hid"><div class="lbl">BIT · INDIRIZZO</div><div class="row"><input type="text" id="cbits" value="72" style="flex:.4"><input type="text" id="ctarget" placeholder="incolla indirizzo"></div></div>
+<div id="twrap"><div class="lbl">INDIRIZZO</div><input type="text" id="target"></div>
+<div class="dual" style="margin-top:8px"><div class="track"></div><div class="band" id="band"></div>
+<input type="range" id="s0" min="0" max="1000" value="176"><input type="range" id="s1" min="0" max="1000" value="599"></div>
+<div class="pct" id="pct">—</div><div class="sub" id="sub"></div>
+<div class="row md" style="margin-top:7px"><button class="on" id="mr">casuale</button><button id="ms">sequenziale</button></div>
+<div class="row" style="margin-top:6px"><div><div class="lbl">SALTO</div><input type="text" id="jump" value="1024"></div><div><div class="lbl">DURATA (min)</div><input type="text" id="dur" value="20"></div></div>
+<div class="prog" id="prog"><div class="ph" id="ph"><span>⏱ PROGRAMMA</span><span class="ar">▾</span></div>
+<div class="pb"><div class="row"><div><div class="lbl">AVVIA ALLE</div><input type="text" id="at" placeholder="02:00"></div><div><div class="lbl">RIPETI OGNI (min)</div><input type="text" id="iv" value="0"></div></div>
+<div class="row" style="margin-top:6px"><button class="go" id="schon" style="margin-top:0;font-size:11px;padding:8px">attiva</button><button class="go" id="schoff" style="margin-top:0;font-size:11px;padding:8px;border-color:#888;color:#ccc">disattiva</button></div></div></div>
+<button class="go" id="go">▶ AVVIA</button>
+<div class="scan" id="scan"><i></i></div>
+<div class="foot"><span class="dot" id="dot"></span><span id="st">in attesa</span></div>
+<div class="save" id="save"></div>
+<script>
+var PZ={'71':{b:71,a:'1PWo3JeB9jrGwfHDNpdGK54CRas7fsVzXU'},'140':{b:140,a:'1QKBaU6WAeycb3DbKbLBkX7vJiaS8r42Xo'}};
+var mode='rnd';
+function E(i){return document.getElementById(i)}
+function bits(){var p=E('pz').value;if(p==='test')return 24;if(p==='custom')return Math.max(8,Math.min(160,parseInt(E('cbits').value)||72));return PZ[p].b}
+function target(){var p=E('pz').value;if(p==='custom')return E('ctarget').value.trim();if(p==='test')return '';return E('target').value.trim()}
+function bounds(){var rb=BigInt(bits()-1);var base=1n<<rb,size=1n<<rb;var a=Math.min(+E('s0').value,+E('s1').value),b=Math.max(+E('s0').value,+E('s1').value);var lo=base+size*BigInt(a)/1000n;var hi=base+size*BigInt(b)/1000n;return[lo.toString(16),(hi>lo?hi-1n:lo).toString(16),a,b]}
+function fmt(n){if(n<1e15)return Math.round(n).toLocaleString('it');return n.toExponential(2)}
+function refresh(){var r=bounds();E('pct').textContent=(r[2]/10).toFixed(2)+'% – '+(r[3]/10).toFixed(2)+'%';var frac=(r[3]-r[2])/1000;E('sub').textContent=fmt(Math.pow(2,bits()-1)*frac)+' chiavi · '+(frac*100).toPrecision(2)+'% dello spazio #'+bits();E('band').style.left=(Math.min(+E('s0').value,+E('s1').value)/10)+'%';E('band').style.width=(Math.abs(+E('s1').value-+E('s0').value)/10)+'%'}
+E('s0').oninput=refresh;E('s1').oninput=refresh;E('cbits').oninput=refresh;
+E('pz').onchange=function(){var p=E('pz').value;E('cwrap').className=p==='custom'?'':'hid';E('twrap').className=(p==='custom'||p==='test')?'hid':'';if(PZ[p])E('target').value=PZ[p].a;refresh()};
+E('mr').onclick=function(){mode='rnd';E('mr').classList.add('on');E('ms').classList.remove('on')};
+E('ms').onclick=function(){mode='seq';E('ms').classList.add('on');E('mr').classList.remove('on')};
+E('ph').onclick=function(){E('prog').classList.toggle('open')};
+var running=false;
+E('go').onclick=function(){if(running){Android.stop();return}var p=E('pz').value;if(p==='test'){Android.startTest();}else{var t=target();if(!t){E('st').textContent='manca l\'indirizzo';return}var r=bounds();Android.startManual(t,bits(),r[0],r[1],mode,parseInt(E('jump').value)||1024,parseInt(E('dur').value)||0);}};
+E('schon').onclick=function(){var p=E('pz').value;if(p==='test'){E('st').textContent='il programma non vale per il TEST';return}var t=target();if(!t){E('st').textContent='manca l\'indirizzo';return}var r=bounds();Android.schedule(t,bits(),r[0],r[1],mode,parseInt(E('jump').value)||1024,parseInt(E('dur').value)||20,E('at').value.trim(),parseInt(E('iv').value)||0);E('st').textContent='programma attivo (togli ottimizzazione batteria)'};
+E('schoff').onclick=function(){Android.cancelSchedule();E('st').textContent='programma disattivato'};
+function copy(k){try{Android.copy(k)}catch(e){}}
+setInterval(function(){var s;try{s=JSON.parse(Android.status())}catch(e){return}running=s.running;E('go').textContent=running?'■ FERMA':'▶ AVVIA';E('go').className=running?'go stop':'go';E('scan').className=running?'scan on':'scan';E('dot').className=running?'dot on':'dot';
+if(s.found){E('save').style.display='block';E('save').innerHTML='● CHIAVE TROVATA · salvata in Download<br><b>'+s.found+'</b><br><button class="cpy" onclick="copy(\''+s.found+'\')">Copia</button>';E('st').textContent='trovata!';}
+else if(running){E('st').textContent='in corsa · '+s.count.toLocaleString('it')+' chiavi · '+s.rate+'/s';}
+else{E('st').textContent='fermo';}},500);
+E('target').value=PZ['140'].a;refresh();
+</script>
+</body>
+</html>
