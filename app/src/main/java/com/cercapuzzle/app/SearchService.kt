@@ -4,10 +4,12 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
+import android.content.ContentValues
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.provider.MediaStore
 import java.io.File
 import java.math.BigInteger
 
@@ -28,33 +30,36 @@ class SearchService : Service() {
             return START_NOT_STICKY
         }
         val target = intent?.getStringExtra("target")?.trim() ?: ""
-        val loHex = intent?.getStringExtra("lo") ?: "0"
-        val hiHex = intent?.getStringExtra("hi") ?: "0"
+        val loHex = intent?.getStringExtra("lo") ?: "1"
+        val hiHex = intent?.getStringExtra("hi") ?: "1"
         val mode = intent?.getStringExtra("mode") ?: "rnd"
-        val jump = intent?.getIntExtra("jump", 128) ?: 128
+        val jump = intent?.getIntExtra("jump", 1024) ?: 1024
+        val durationMin = intent?.getIntExtra("durationMin", 0) ?: 0
         SearchState.bits = intent?.getIntExtra("bits", 71) ?: 71
 
         createChannel()
         startForeground(NID, buildNotification("Avvio ricerca…"))
 
         val pm = getSystemService(POWER_SERVICE) as PowerManager
-        wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "cercapuzzle:wl").apply { acquire() }
+        if (wake == null) wake = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "cercapuzzle:wl")
+        if (wake?.isHeld != true) wake?.acquire()
 
-        startSearch(target, BigInteger(loHex, 16), BigInteger(hiHex, 16), mode, jump)
+        startSearch(target, BigInteger(loHex, 16), BigInteger(hiHex, 16), mode, jump, durationMin)
         return START_STICKY
     }
 
-    private fun startSearch(target: String, lo: BigInteger, hi: BigInteger, mode: String, jump: Int) {
+    private fun startSearch(target: String, lo: BigInteger, hi: BigInteger, mode: String, jump: Int, durationMin: Int) {
         stopSearch()
         SearchState.running = true
         SearchState.count = 0
         SearchState.foundHex = null
+        val deadline = if (durationMin > 0) System.currentTimeMillis() + durationMin * 60000L else 0L
         val t = Thread {
             val t0 = System.currentTimeMillis()
             var k: BigInteger
             var pt: Crypto.Pt
-            var steps = 0
-            if (mode == "seq") { k = lo; pt = Crypto.mul(lo) } else { k = Crypto.randomInRange(lo, hi); pt = Crypto.mul(k); steps = jump }
+            var steps = jump
+            if (mode == "seq") { k = lo; pt = Crypto.mul(lo) } else { k = Crypto.randomInRange(lo, hi); pt = Crypto.mul(k) }
             var lastUi = 0L
             while (SearchState.running) {
                 val a = Crypto.addressFromPoint(pt)
@@ -80,6 +85,7 @@ class SearchService : Service() {
                     }
                 }
                 val now = System.currentTimeMillis()
+                if (deadline > 0 && now >= deadline) { SearchState.running = false; break }
                 if (now - lastUi > 1000) {
                     lastUi = now
                     val el = (now - t0) / 1000.0
@@ -90,9 +96,11 @@ class SearchService : Service() {
             }
             if (SearchState.foundHex == null) {
                 SearchState.running = false
-                updateNotification("Ricerca ferma · ${SearchState.count} chiavi")
+                updateNotification("Sessione finita · ${SearchState.count} chiavi")
             }
             releaseWake()
+            stopForeground(STOP_FOREGROUND_DETACH)
+            stopSelf()
         }
         worker = t
         t.start()
@@ -105,10 +113,20 @@ class SearchService : Service() {
     }
 
     private fun saveFound(target: String, hx: String) {
+        val text = "PUZZLE #${SearchState.bits}\nindirizzo: $target\nchiave hex: $hx\ntrovata: ${java.util.Date()}\n"
         try {
             val dir = getExternalFilesDir(null) ?: filesDir
-            File(dir, "CHIAVE_TROVATA.txt").writeText(
-                "PUZZLE #${SearchState.bits}\nindirizzo: $target\nchiave hex: $hx\n")
+            File(dir, "CHIAVE_TROVATA.txt").writeText(text)
+        } catch (_: Exception) {}
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, "CHIAVE_TROVATA_${System.currentTimeMillis()}.txt")
+                    put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                uri?.let { contentResolver.openOutputStream(it)?.use { os -> os.write(text.toByteArray()) } }
+            }
         } catch (_: Exception) {}
     }
 
@@ -123,7 +141,7 @@ class SearchService : Service() {
     private fun buildNotification(text: String): Notification {
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
             Notification.Builder(this, CH) else @Suppress("DEPRECATION") Notification.Builder(this)
-        return b.setContentTitle("Cerca-Puzzle in esecuzione")
+        return b.setContentTitle("Cerca-Puzzle")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setOngoing(true)
@@ -131,8 +149,7 @@ class SearchService : Service() {
     }
 
     private fun updateNotification(text: String) {
-        val nm = getSystemService(NotificationManager::class.java)
-        nm.notify(NID, buildNotification(text))
+        try { getSystemService(NotificationManager::class.java).notify(NID, buildNotification(text)) } catch (_: Exception) {}
     }
 
     private fun releaseWake() {
